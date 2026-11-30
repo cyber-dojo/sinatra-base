@@ -34,5 +34,16 @@ RUN apk add --update --upgrade --virtual build-dependencies build-base \
              /tmp/* \
              /var/tmp/*
 
+# Ruby 4.0.10 ships json 2.18.3 as a default gem (CVE-2026-33210, fixed in 2.19.2).
+# Bundler installs the latest json gem, so the default copy is never loaded,
+# but SBOM scanners still report it. Deleting its files leaves only the bundled gem.
+# Remove this step once a Ruby release ships json >= 2.19.2 as its default.
+RUN rm -vrf /usr/local/lib/ruby/gems/*/specifications/default/json-*.gemspec \
+            /usr/local/lib/ruby/gems/*/gems/json-* \
+            /usr/local/lib/ruby/*/json.rb \
+            /usr/local/lib/ruby/*/json \
+            /usr/local/lib/ruby/*/*-linux-musl/json \
+  && ruby -rjson -e 'puts "json #{JSON::VERSION}"'
+
 ARG COMMIT_SHA
 ENV SHA=${COMMIT_SHA}
